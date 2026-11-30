@@ -159,61 +159,17 @@ namespace backend.Application.Services.ApplicationFlow
             return await _applicationFlowRepository.GetApplicationFlowUser(applicationIdNo);
         }
 
-        public async Task<string> RejectApplication(PlaAccessPermissionHistoryDto dto)
+        public async Task<string> RejectApplication(string applicationIdNo, string RejStatusCode,string Remarks)
         {
-            if (dto == null)
-            {
-                throw new ArgumentNullException(nameof(dto));
-            }
+            if (string.IsNullOrWhiteSpace(applicationIdNo))
+                throw new ArgumentNullException(nameof(applicationIdNo));
 
-            // STEP 1: Get the latest forwarding record
-            var getpreviousHistory =
-                await _applicationFlowRepository.GetLastAccessPermissionHistory(
-                    dto.ApplicationIdNo
-                );
+            if (string.IsNullOrWhiteSpace(RejStatusCode))
+                throw new ArgumentNullException(nameof(RejStatusCode));
+            if (string.IsNullOrWhiteSpace(Remarks))
+                throw new ArgumentNullException(nameof(Remarks));
 
-            string senderUserTypeCode;
-            string senderUserID;
-            int senderForwardingLevel;
-
-            // Previous receiver becomes the current sender
-            senderUserTypeCode = getpreviousHistory.ReceiverUserTypeCode;
-            senderUserID = getpreviousHistory.ReceiverUserID;
-            senderForwardingLevel = Convert.ToInt32(getpreviousHistory.ReceiverForwardingLevel);
-
-            // STEP 4: Create a new history record
-            var accessPermissionHistory = new PlaAccessPermissionHistory
-            {
-                ApplicationIdNo = dto.ApplicationIdNo,
-                FlowUpto = "00",
-
-                // Repository generates this
-                TransactionSiNo = 0,
-
-                TransactionDate = dto.TransactionDate,
-
-                SenderUserTypeCode = senderUserTypeCode,
-                SenderUserID = senderUserID,
-                SenderForwardingLevel = senderForwardingLevel,
-
-                ReceiverUserTypeCode = senderUserTypeCode,
-                ReceiverUserID = "Rejected",
-                ReceiverForwardingLevel = senderForwardingLevel.ToString(),
-
-                PreScrutinyStatus = dto.PreScrutinyStatus,
-                FixDateEnquiry = dto.FixDateEnquiry,
-                TransactionRemarks = dto.TransactionRemarks,
-                TransactionStatusCode = dto.TransactionStatusCode,
-                OprDate = dto.OprDate
-            };
-
-            await _applicationFlowRepository.SaveAccessPermissionHistory(
-                accessPermissionHistory
-            );
-
-            return accessPermissionHistory.ApplicationIdNo;
-
-
+            return await _applicationFlowRepository.RejectApplication(applicationIdNo, RejStatusCode,Remarks);
         }
 
         public async Task<string> SendBackApplication(SendBackApplicationDto dto)

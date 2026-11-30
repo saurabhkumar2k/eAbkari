@@ -120,26 +120,25 @@ namespace backend.API.ApplicationFlow.Controllers
         }
 
         [HttpPost("RejectApplication")]
-        public async Task<IActionResult> RejectApplication([FromBody] PlaAccessPermissionHistoryDto Dto)
+        public async Task<IActionResult> RejectApplication(string applicationIdNo,  string RejStatusCode,string Remarks)
         {
-            if (!ModelState.IsValid)
-            {
-                return BadRequest(ModelState);
-            }
+            if (string.IsNullOrWhiteSpace(applicationIdNo))
+                return BadRequest("Application ID is required.");
 
-            if (Dto == null)
-            {
-                return BadRequest("Invalid Action.");
-            }
+            if (string.IsNullOrWhiteSpace(RejStatusCode))
+                return BadRequest("StatusCode is required.");
+
+            if (string.IsNullOrWhiteSpace(Remarks))
+                return BadRequest("StatusCode is required.");
 
             try
             {
-                var user = await _applicationFlowService.RejectApplication(Dto);
+                var result = await _applicationFlowService.RejectApplication(applicationIdNo, RejStatusCode,Remarks);
+
                 return Ok(new
                 {
                     success = true,
-                    applicationId = user,
-                    //message = "Access Permission History Saved Successfully"
+                    applicationId = result,
                     message = "Application Rejected Successfully"
                 });
             }

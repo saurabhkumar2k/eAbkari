@@ -169,32 +169,72 @@ namespace backend.Infrastructure.Repositories.ApplicationFlow
 
 
 
-        public async Task<string> RejectApplication(PlaAccessPermissionHistory RejectApplicationAction)
+        public async Task<string> RejectApplication(string applicationIdNo, string RejStatusCode,string Remarks)
         {
-            if (RejectApplicationAction == null)
-                throw new ArgumentNullException(nameof(RejectApplicationAction));
+            if (string.IsNullOrWhiteSpace(applicationIdNo))
+                throw new ArgumentNullException(nameof(applicationIdNo));
 
+            if (string.IsNullOrWhiteSpace(RejStatusCode))
+                throw new ArgumentNullException(nameof(RejStatusCode));
+
+            // STEP 1: Get the latest forwarding record
+            var getpreviousHistory = await _context.PlaAccessPermissionHistory
+                .Where(x => x.ApplicationIdNo == applicationIdNo)
+                .OrderByDescending(x => x.TransactionSiNo)
+                .FirstOrDefaultAsync();
+
+            if (getpreviousHistory == null)
+                throw new Exception("Previous application history not found.");
+
+            // STEP 2: Previous receiver becomes the current sender
+            string senderUserTypeCode = getpreviousHistory.ReceiverUserTypeCode;
+            string senderUserID = getpreviousHistory.ReceiverUserID;
+            int senderForwardingLevel = Convert.ToInt32(getpreviousHistory.ReceiverForwardingLevel);
+
+            // STEP 3: Create rejection history record
+            var accessPermissionHistory = new PlaAccessPermissionHistory
+            {
+                ApplicationIdNo = applicationIdNo,
+                FlowUpto = "00",
+                //TransactionSiNo = 0, // Repository generates this
+                TransactionDate = DateTime.Now,
+
+                SenderUserTypeCode = senderUserTypeCode,
+                SenderUserID = senderUserID,
+                SenderForwardingLevel = senderForwardingLevel,
+
+                ReceiverUserTypeCode = "0",
+                ReceiverUserID = "Rejected",
+                ReceiverForwardingLevel = "0",
+                TransactionRemarks = Remarks,
+                TransactionStatusCode = RejStatusCode,
+                OprDate = DateTime.Now
+            };
+
+            // STEP 4: Generate the next TransactionSiNo
             var lastSiNo = await _context.PlaAccessPermissionHistory
-                .Where(x => x.ApplicationIdNo == RejectApplicationAction.ApplicationIdNo)
+                .Where(x => x.ApplicationIdNo == applicationIdNo)
                 .Select(x => (int?)x.TransactionSiNo)
                 .MaxAsync();
 
-            RejectApplicationAction.TransactionSiNo = (lastSiNo ?? 0) + 1;
+            accessPermissionHistory.TransactionSiNo = (lastSiNo ?? 0) + 1;
 
-            _context.PlaAccessPermissionHistory.Add(RejectApplicationAction);
+            // STEP 5: Insert rejection history
+            _context.PlaAccessPermissionHistory.Add(accessPermissionHistory);
 
-            // STEP 3: Update ApplicationStatus in LicenseApplication
+            // STEP 6: Update ApplicationStatus
             var application = await _context.LicenseApplications
-                .FirstOrDefaultAsync(x => x.ApplicationIdNo == RejectApplicationAction.ApplicationIdNo);
+                .FirstOrDefaultAsync(x => x.ApplicationIdNo == applicationIdNo);
 
             if (application == null)
                 throw new Exception("Application not found.");
 
-            application.ApplicationStatus = "72";
+            application.ApplicationStatus = RejStatusCode;
 
+            // STEP 7: Save both operations
             await _context.SaveChangesAsync();
 
-            return RejectApplicationAction.ApplicationIdNo;
+            return applicationIdNo;
         }
 
 
