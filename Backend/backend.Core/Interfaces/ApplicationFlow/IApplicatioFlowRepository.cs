@@ -12,7 +12,7 @@ namespace backend.Core.Interfaces.ApplicationFlow
 
         Task<PlaAccessPermissionHistory?> GetLastAccessPermissionHistory(string applicationIdNo);
 
-        Task<string> RejectApplication(PlaAccessPermissionHistory RejectApplicationAction);
+        Task<string> RejectApplication(string applicationIdNo,string RejStatusCode,string Remarks);
 
         Task<string> SendBackApplication(SendBackApplicationDto dto);
 

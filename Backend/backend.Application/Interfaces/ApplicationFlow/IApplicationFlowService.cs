@@ -6,7 +6,7 @@ namespace backend.Application.Interfaces.ApplicationFlow
     
     {
         Task<string> SaveAccessPermissionHistory(PlaAccessPermissionHistoryDto dto);
-        Task<string> RejectApplication(PlaAccessPermissionHistoryDto dto);
+        Task<string> RejectApplication(string applicationIdNo, string RejStatusCode,string Remarks);
 
         Task<string> SendBackApplication(SendBackApplicationDto dto);
 
