@@ -119,8 +119,8 @@ const ActOnNewLicenseApplication = () => {
     console.log("Action:", action);
     console.log("Application:", application);
     let appId = application.applicationIdNo;
-    if (!appId) {
-        setActionAppId(appId);
+    if (appId) {
+      setActionAppId(appId);
     }
 
     // Add navigation/API logic here
@@ -165,7 +165,7 @@ const ActOnNewLicenseApplication = () => {
   };
 
   const getApplicationDocumentsUser = async (applicationIdNo) => {
-    try{
+    try {
       const catCode = applicationIdNo ? applicationIdNo.substring(3, 5) : "";
       const response = await fetch(
         `http://localhost:5214/api/CommonLicense/GetAttachDoc?applicationIdNo=${encodeURIComponent(applicationIdNo)}&catCode=${encodeURIComponent(catCode)}`,
@@ -181,7 +181,7 @@ const ActOnNewLicenseApplication = () => {
 
       return data;
     }
-    catch(error){
+    catch (error) {
       console.error("Application Documents API Error:", error);
       alert(error.message);
       return null;
@@ -940,43 +940,81 @@ const ActOnNewLicenseApplication = () => {
       </div>
 
       {showScrutinyPopup && (
-        <div className="scrutiny-overlay">
-          <div className="scrutiny-popup">
-            <div className="scrutiny-header">
-              <h3>Application Scrutiny</h3>
+        <div
+          className="scrutiny-modal-overlay"
+          onClick={() => setShowScrutinyPopup(false)}
+        >
+          <div
+            className="scrutiny-modal-card"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="scrutiny-modal-header">
+              <div className="scrutiny-header-left">
+                <div className="scrutiny-icon-box">
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#2563eb"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M9 11l3 3L22 4"></path>
+                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                  </svg>
+                </div>
 
-              <button type="button" onClick={() => setShowScrutinyPopup(false)}>
-                X
+                <div>
+                  <h3 className="scrutiny-modal-title">Application Scrutiny</h3>
+                  <div className="scrutiny-id-row">
+                    <span className="scrutiny-id-label">Application ID:</span>
+                    <span className="scrutiny-id-badge">
+                      {selectedApplication?.ApplicationIdNo ??
+                        selectedApplication?.applicationIdNo ??
+                        "N/A"}
+                    </span>
+                    {!scrutinyLoading && scrutinyDocuments.length > 0 && (
+                      <span className="scrutiny-count-badge">
+                        {scrutinyDocuments.length} Documents
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className="scrutiny-modal-close"
+                title="Close"
+                onClick={() => setShowScrutinyPopup(false)}
+              >
+                &times;
               </button>
             </div>
 
-            <div className="scrutiny-content">
-              <h4>Application Details</h4>
-
-              <p>
-                Application ID:
-                {selectedApplication?.ApplicationIdNo ??
-                  selectedApplication?.applicationIdNo}
-              </p>
-
-              <div className="scrutiny-table-container">
-                <table className="scrutiny-table">
+            {/* Body */}
+            <div className="scrutiny-modal-body">
+              <div className="scrutiny-table-wrapper">
+                <table className="scrutiny-modern-table">
                   <colgroup>
-                    <col style={{ width: "5%" }} />
-                    <col style={{ width: "38%" }} />
-                    <col style={{ width: "10%" }} />
-                    <col style={{ width: "15%" }} />
                     <col style={{ width: "6%" }} />
+                    <col style={{ width: "33%" }} />
                     <col style={{ width: "10%" }} />
-                    <col style={{ width: "16%" }} />
+                    <col style={{ width: "14%" }} />
+                    <col style={{ width: "9%" }} />
+                    <col style={{ width: "11%" }} />
+                    <col style={{ width: "17%" }} />
                   </colgroup>
                   <thead>
                     <tr>
                       <th>Sl No.</th>
-                      <th>Personal/Site Documents</th>
-                      <th>Upload Status</th>
+                      <th>Personal / Site Documents</th>
+                      <th>Uploaded</th>
                       <th>Document Type</th>
-                      <th>View</th>
+                      <th>File</th>
                       <th>Valid</th>
                       <th>Remarks</th>
                     </tr>
@@ -985,44 +1023,49 @@ const ActOnNewLicenseApplication = () => {
                   <tbody>
                     {scrutinyLoading ? (
                       <tr>
-                        <td colSpan="7" style={{ textAlign: "center" }}>
+                        <td colSpan="7" className="scrutiny-state-cell">
                           Loading scrutiny documents...
                         </td>
                       </tr>
                     ) : scrutinyError ? (
                       <tr>
-                        <td
-                          colSpan="7"
-                          style={{ textAlign: "center", color: "red" }}
-                        >
+                        <td colSpan="7" className="scrutiny-state-cell scrutiny-error-text">
                           {scrutinyError}
                         </td>
                       </tr>
                     ) : scrutinyDocuments.length === 0 ? (
                       <tr>
-                        <td colSpan="7" style={{ textAlign: "center" }}>
+                        <td colSpan="7" className="scrutiny-state-cell">
                           No documents found.
                         </td>
                       </tr>
                     ) : (
                       scrutinyDocuments.map((row, index) => (
                         <tr key={`${row.docId}-${index}`}>
-                          <td>{index + 1}</td>
+                          <td className="scrutiny-slno">{index + 1}</td>
 
                           <td className="scrutiny-doc-name">{row.docDesc}</td>
 
                           <td>
-                            {row.uploadStatus === "Y"
-                              ? "Yes"
-                              : row.uploadStatus}
+                            <span
+                              className={
+                                row.uploadStatus === "Y"
+                                  ? "scrutiny-status-yes"
+                                  : "scrutiny-status-no"
+                              }
+                            >
+                              {row.uploadStatus === "Y" ? "Yes" : row.uploadStatus || "No"}
+                            </span>
                           </td>
 
                           <td>
-                            {row.document === "A"
-                              ? "Personal Documents"
-                              : row.document === "S"
-                                ? "Site Documents"
-                                : row.document}
+                            <span className="scrutiny-type-badge">
+                              {row.document === "A"
+                                ? "Personal Documents"
+                                : row.document === "S"
+                                  ? "Site Documents"
+                                  : row.document}
+                            </span>
                           </td>
 
                           <td>
@@ -1031,59 +1074,58 @@ const ActOnNewLicenseApplication = () => {
                                 href={row.docUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
+                                className="scrutiny-view-link"
                               >
                                 View
                               </a>
                             ) : (
-                              "-"
+                              <span className="scrutiny-no-file">-</span>
                             )}
                           </td>
 
                           <td>
-                            <label>
-                              <input
-                                type="radio"
-                                name={`valid-${index}`}
-                                value="Y"
-                                checked={row.isValid === "Y"}
-                                onChange={() => {
-                                  setScrutinyDocuments((prev) =>
-                                    prev.map((item, i) =>
-                                      i === index
-                                        ? { ...item, isValid: "Y" }
-                                        : item,
-                                    ),
-                                  );
-                                }}
-                              />
-                              Yes
-                            </label>
+                            <div className="scrutiny-radio-stack">
+                              <label className="scrutiny-radio-label">
+                                <input
+                                  type="radio"
+                                  name={`valid-${index}`}
+                                  value="Y"
+                                  checked={row.isValid === "Y"}
+                                  onChange={() => {
+                                    setScrutinyDocuments((prev) =>
+                                      prev.map((item, i) =>
+                                        i === index ? { ...item, isValid: "Y" } : item
+                                      )
+                                    );
+                                  }}
+                                />
+                                <span>Yes</span>
+                              </label>
 
-                            <label>
-                              <input
-                                type="radio"
-                                name={`valid-${index}`}
-                                value="N"
-                                checked={row.isValid === "N"}
-                                onChange={() => {
-                                  setScrutinyDocuments((prev) =>
-                                    prev.map((item, i) =>
-                                      i === index
-                                        ? { ...item, isValid: "N" }
-                                        : item,
-                                    ),
-                                  );
-                                }}
-                              />
-                              No
-                            </label>
+                              <label className="scrutiny-radio-label">
+                                <input
+                                  type="radio"
+                                  name={`valid-${index}`}
+                                  value="N"
+                                  checked={row.isValid === "N"}
+                                  onChange={() => {
+                                    setScrutinyDocuments((prev) =>
+                                      prev.map((item, i) =>
+                                        i === index ? { ...item, isValid: "N" } : item
+                                      )
+                                    );
+                                  }}
+                                />
+                                <span>No</span>
+                              </label>
+                            </div>
                           </td>
 
                           <td>
                             <input
                               type="text"
-                              className="scrutiny-remarks"
-                              placeholder="Remarks"
+                              className="scrutiny-remarks-input"
+                              placeholder="Enter remarks..."
                               value={row.remarks || ""}
                               ref={(el) => {
                                 remarksInputRefs.current[row.docId] = el;
@@ -1093,8 +1135,8 @@ const ActOnNewLicenseApplication = () => {
                                   prev.map((item, i) =>
                                     i === index
                                       ? { ...item, remarks: e.target.value }
-                                      : item,
-                                  ),
+                                      : item
+                                  )
                                 );
                               }}
                             />
@@ -1105,42 +1147,55 @@ const ActOnNewLicenseApplication = () => {
                   </tbody>
                 </table>
               </div>
+            </div>
 
-              <div className="scrutiny-complete">
-                <strong>Whether Application is Complete?</strong>
+            {/* Footer with Completion Question & Submit */}
+            <div className="scrutiny-modal-footer">
+              <div className="scrutiny-complete-box">
+                <span className="scrutiny-complete-question">
+                  Whether Application is Complete? <span className="scrutiny-req">*</span>
+                </span>
 
-                <label>
-                  <input
-                    type="radio"
-                    name="applicationComplete"
-                    value="Y"
-                    checked={applicationComplete === "Y"}
-                    onChange={(e) => setApplicationComplete(e.target.value)}
-                  />
-                  Yes
-                </label>
+                <div className="scrutiny-complete-options">
+                  <label className="scrutiny-radio-pill">
+                    <input
+                      type="radio"
+                      name="applicationComplete"
+                      value="Y"
+                      checked={applicationComplete === "Y"}
+                      onChange={(e) => setApplicationComplete(e.target.value)}
+                    />
+                    <span>Yes</span>
+                  </label>
 
-                <label>
-                  <input
-                    type="radio"
-                    name="applicationComplete"
-                    value="N"
-                    checked={applicationComplete === "N"}
-                    onChange={(e) => setApplicationComplete(e.target.value)}
-                  />
-                  No
-                </label>
+                  <label className="scrutiny-radio-pill">
+                    <input
+                      type="radio"
+                      name="applicationComplete"
+                      value="N"
+                      checked={applicationComplete === "N"}
+                      onChange={(e) => setApplicationComplete(e.target.value)}
+                    />
+                    <span>No</span>
+                  </label>
+                </div>
               </div>
 
-              <div className="scrutiny-footer">
-                {/* <button type="button">Previous Remarks</button> */}
+              <div className="scrutiny-footer-actions">
+                <button
+                  type="button"
+                  className="scrutiny-cancel-btn"
+                  onClick={() => setShowScrutinyPopup(false)}
+                >
+                  Cancel
+                </button>
 
                 <button
                   type="button"
-                  className="scrutiny-submit"
+                  className="scrutiny-submit-btn"
                   onClick={handleSubmitScruiny}
                 >
-                  Submit
+                  Submit Scrutiny
                 </button>
               </div>
             </div>
@@ -1148,175 +1203,359 @@ const ActOnNewLicenseApplication = () => {
         </div>
       )}
 
+
       {showForwardPopup && (
-        <div className="modal-overlay">
-          <div className="remarks-modal">
-            <div className="remarks-modal-header">
-              <span>Forward Application</span>
+        <div
+          className="forward-modal-overlay"
+          onClick={() => {
+            setRemarks("");
+            setShowForwardPopup(false);
+          }}
+        >
+          <div
+            className="forward-modal-card"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="forward-modal-header">
+              <div className="forward-header-left">
+                <div className="forward-icon-box">
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#2563eb"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <line x1="22" y1="2" x2="11" y2="13"></line>
+                    <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                  </svg>
+                </div>
+
+                <div>
+                  <h3 className="forward-modal-title">Forward Application</h3>
+                  <div className="forward-id-row">
+                    <span className="forward-id-label">Application ID:</span>
+                    <span className="forward-id-badge">
+                      {selectedForwardApplication?.ApplicationIdNo ??
+                        selectedForwardApplication?.applicationIdNo ??
+                        "N/A"}
+                    </span>
+                  </div>
+                </div>
+              </div>
 
               <button
                 type="button"
-                className="modal-close"
+                className="forward-modal-close"
+                title="Close"
                 onClick={() => {
                   setRemarks("");
                   setShowForwardPopup(false);
                 }}
               >
-                X
+                &times;
               </button>
             </div>
 
-            <div className="scrutiny-content">
-              <h2>Application Details</h2>
+            {/* Body */}
+            <div className="forward-modal-body">
+              <div className="forward-info-banner">
+                Add forwarding notes or scrutiny observations below. This message
+                will be visible to the next reviewing officer.
+              </div>
 
-              <p>
-                Application ID :-
-                {selectedForwardApplication?.ApplicationIdNo ??
-                  selectedForwardApplication?.applicationIdNo}
-              </p>
-
-              <div className="remarks-modal-body">
-                {/* Remarks Textarea */}
-                <div className="remarks-container">
-                  <textarea
-                    rows="10"
-                    placeholder="Type your message here..."
-                    value={remarks}
-                    onChange={(e) => setRemarks(e.target.value)}
-                  />
-                </div>
-
-                <div className="forward-button-container">
-                  <button
-                    type="button"
-                    className="forward-btn"
-                    onClick={handleForwardAction}
-                  >
-                    Forward Application
-                  </button>
+              <div className="forward-field-group">
+                <label htmlFor="forwardRemarksInput" className="forward-label">
+                  Forwarding Remarks <span className="forward-required-star">*</span>
+                </label>
+                <textarea
+                  id="forwardRemarksInput"
+                  className="forward-textarea"
+                  rows="6"
+                  placeholder="Enter your forwarding remarks here..."
+                  value={remarks}
+                  onChange={(e) => setRemarks(e.target.value)}
+                />
+                <div className="forward-char-count">
+                  {remarks.length} characters
                 </div>
               </div>
+            </div>
+
+            {/* Footer */}
+            <div className="forward-modal-footer">
+              <button
+                type="button"
+                className="forward-cancel-btn"
+                onClick={() => {
+                  setRemarks("");
+                  setShowForwardPopup(false);
+                }}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                className="forward-submit-btn"
+                onClick={handleForwardAction}
+                disabled={!remarks.trim()}
+              >
+                Forward Application
+              </button>
             </div>
           </div>
         </div>
       )}
 
+
       {showSendBackdPopup && (
-        <div className="modal-overlay">
-          <div className="remarks-modal">
-            <div className="remarks-modal-header">
-              <span>SendBack Application</span>
+        <div
+          className="sendback-modal-overlay"
+          onClick={() => {
+            if (isSendingBack) return;
+            setSendBackRemarks("");
+            setSendBackType("0");
+            setShowSendBackPopup(false);
+          }}
+        >
+          <div
+            className="sendback-modal-card"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="sendback-modal-header">
+              <div className="sendback-header-left">
+                <div className="sendback-icon-box">
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#d97706"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <polyline points="9 14 4 9 9 4"></polyline>
+                    <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+                  </svg>
+                </div>
+
+                <div>
+                  <h3 className="sendback-modal-title">Send Back Application</h3>
+                  <div className="sendback-id-row">
+                    <span className="sendback-id-label">Application ID:</span>
+                    <span className="sendback-id-badge">
+                      {selectedSendBackApplication?.ApplicationIdNo ??
+                        selectedSendBackApplication?.applicationIdNo ??
+                        "N/A"}
+                    </span>
+                  </div>
+                </div>
+              </div>
 
               <button
                 type="button"
-                className="modal-close"
+                className="sendback-modal-close"
+                title="Close"
+                disabled={isSendingBack}
                 onClick={() => {
                   setSendBackRemarks("");
                   setSendBackType("0");
                   setShowSendBackPopup(false);
                 }}
               >
-                X
+                &times;
               </button>
             </div>
 
-            <div className="scrutiny-content">
-              <h2>Application Details</h2>
+            {/* Body */}
+            <div className="sendback-modal-body">
+              <div className="sendback-info-banner">
+                Select the target recipient and specify the corrections or
+                clarifications required before resubmission.
+              </div>
 
-              <p>
-                Application ID :-{" "}
-                {selectedSendBackApplication?.ApplicationIdNo ??
-                  selectedSendBackApplication?.applicationIdNo}
-              </p>
+              {/* Send Back To Dropdown */}
+              <div className="sendback-field-group">
+                <label htmlFor="sendBackTypeSelect" className="sendback-label">
+                  Send Back To <span className="sendback-required-star">*</span>
+                </label>
+                <select
+                  id="sendBackTypeSelect"
+                  className="sendback-select"
+                  value={sendBackType}
+                  onChange={(e) => setSendBackType(e.target.value)}
+                  disabled={isSendingBack}
+                >
+                  <option value="0">Default</option>
+                  <option value="1">Applicant</option>
+                </select>
+              </div>
 
-              <div className="remarks-modal-body">
-                <div className="remarks-container">
-                  <select
-                    className="remarks-select"
-                    value={sendBackType}
-                    onChange={(e) => setSendBackType(e.target.value)}
-                  >
-                    <option value="0">Default</option>
-                    <option value="1">Applicant</option>
-                  </select>
-
-                  <textarea
-                    className="remarks-textarea"
-                    rows="10"
-                    placeholder="Type your message here..."
-                    value={sendBackRemarks}
-                    onChange={(e) => setSendBackRemarks(e.target.value)}
-                  />
-                </div>
-
-                <div className="forward-button-container">
-                  <button
-                    type="button"
-                    className="forward-btn"
-                    onClick={handleSendBackSubmit}
-                    disabled={isSendingBack}
-                  >
-                    {isSendingBack ? "Sending..." : "SendBack Application"}
-                  </button>
+              {/* Remarks Textarea */}
+              <div className="sendback-field-group">
+                <label htmlFor="sendBackRemarksInput" className="sendback-label">
+                  Send Back Remarks <span className="sendback-required-star">*</span>
+                </label>
+                <textarea
+                  id="sendBackRemarksInput"
+                  className="sendback-textarea"
+                  rows="6"
+                  placeholder="Enter reason for sending back the application..."
+                  value={sendBackRemarks}
+                  onChange={(e) => setSendBackRemarks(e.target.value)}
+                  disabled={isSendingBack}
+                />
+                <div className="sendback-char-count">
+                  {sendBackRemarks.length} characters
                 </div>
               </div>
+            </div>
+
+            {/* Footer */}
+            <div className="sendback-modal-footer">
+              <button
+                type="button"
+                className="sendback-cancel-btn"
+                disabled={isSendingBack}
+                onClick={() => {
+                  setSendBackRemarks("");
+                  setSendBackType("0");
+                  setShowSendBackPopup(false);
+                }}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                className="sendback-submit-btn"
+                onClick={handleSendBackSubmit}
+                disabled={isSendingBack || !sendBackRemarks.trim()}
+              >
+                {isSendingBack ? "Sending..." : "Send Back Application"}
+              </button>
             </div>
           </div>
         </div>
       )}
 
+
       {showRejectdPopup && (
-        <div className="modal-overlay">
-          <div className="remarks-modal">
-            <div className="remarks-modal-header">
-              <span>Reject Application</span>
+        <div
+          className="reject-modal-overlay"
+          onClick={() => {
+            setRejectRemarks("");
+            setShowRejectPopup(false);
+          }}
+        >
+          <div
+            className="reject-modal-card"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="reject-modal-header">
+              <div className="reject-header-left">
+                <div className="reject-icon-box">
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#dc2626"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="15" y1="9" x2="9" y2="15"></line>
+                    <line x1="9" y1="9" x2="15" y2="15"></line>
+                  </svg>
+                </div>
+
+                <div>
+                  <h3 className="reject-modal-title">Reject Application</h3>
+                  <div className="reject-id-row">
+                    <span className="reject-id-label">Application ID:</span>
+                    <span className="reject-id-badge">
+                      {selectedRejectApplication?.ApplicationIdNo ??
+                        selectedRejectApplication?.applicationIdNo ??
+                        "N/A"}
+                    </span>
+                  </div>
+                </div>
+              </div>
 
               <button
                 type="button"
-                className="modal-close"
+                className="reject-modal-close"
+                title="Close"
                 onClick={() => {
                   setRejectRemarks("");
                   setShowRejectPopup(false);
                 }}
               >
-                X
+                &times;
               </button>
             </div>
 
-            <div className="scrutiny-content">
-              <h2>Application Details</h2>
+            {/* Body */}
+            <div className="reject-modal-body">
+              <div className="reject-warning-banner">
+                Please provide a clear reason for rejecting this application. This
+                remark will be recorded in the application history.
+              </div>
 
-              <p>
-                Application ID :-
-                {selectedRejectApplication?.ApplicationIdNo ??
-                  selectedRejectApplication?.applicationIdNo}
-              </p>
-
-              <div className="remarks-modal-body">
-                {/* Remarks Textarea */}
-                <div className="remarks-container">
-                  <textarea
-                    rows="10"
-                    placeholder="Type your message here..."
-                    value={rejectRemarks}
-                    onChange={(e) => setRejectRemarks(e.target.value)}
-                  />
-                </div>
-
-                <div className="forward-button-container">
-                  <button
-                    type="button"
-                    className="forward-btn"
-                    onClick={handleRejectSubmit}
-                  >
-                    Reject Application
-                  </button>
+              <div className="reject-field-group">
+                <label htmlFor="rejectRemarksInput" className="reject-label">
+                  Rejection Remarks <span className="required-star">*</span>
+                </label>
+                <textarea
+                  id="rejectRemarksInput"
+                  className="reject-textarea"
+                  rows="6"
+                  placeholder="Enter detailed reason for rejection..."
+                  value={rejectRemarks}
+                  onChange={(e) => setRejectRemarks(e.target.value)}
+                />
+                <div className="reject-char-count">
+                  {rejectRemarks.length} characters
                 </div>
               </div>
+            </div>
+
+            {/* Footer */}
+            <div className="reject-modal-footer">
+              <button
+                type="button"
+                className="reject-cancel-btn"
+                onClick={() => {
+                  setRejectRemarks("");
+                  setShowRejectPopup(false);
+                }}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                className="reject-submit-btn"
+                onClick={handleRejectSubmit}
+                disabled={!rejectRemarks.trim()}
+              >
+                Reject Application
+              </button>
             </div>
           </div>
         </div>
       )}
+
 
       {isFlowModalOpen && (
         <ApplicationFlowModal
@@ -1335,7 +1574,7 @@ const ActOnNewLicenseApplication = () => {
           applicationIdNo={actionAppId}
         />
       )}
-        
+
     </div>
   );
 };
