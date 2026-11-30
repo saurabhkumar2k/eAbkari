@@ -1,6 +1,8 @@
 import React, { useEffect, useState, useRef } from "react";
 //import ActOnNewLicense from ""
 import "../../../Style/Scruitiny.css";
+import ApplicationFlowModal from '../../../components/ApplicationFlow';
+import ApplicationDocumentsModal from '../../../components/ApplicationDocuments';
 
 const ActOnNewLicenseApplication = () => {
   const currentDate = new Date();
@@ -52,6 +54,13 @@ const ActOnNewLicenseApplication = () => {
 
   const remarksInputRefs = useRef({});
   const [applicationComplete, setApplicationComplete] = useState("");
+  const [isFlowModalOpen, setIsFlowModalOpen] = useState(false);
+  const [flowResponse, setFlowResponse] = useState(null);
+  const [actionAppId, setActionAppId] = useState(null);
+  const [isDocModalOpen, setIsDocModalOpen] = useState(false);
+  const [docResponse, setDocResponse] = useState(null);
+
+
 
   const fetchApplications = async () => {
     try {
@@ -105,17 +114,38 @@ const ActOnNewLicenseApplication = () => {
 
   // ACTION HANDLER
 
-  const handleAction = (action, application) => {
+  const handleAction = async (action, application) => {
+    debugger;
     console.log("Action:", action);
     console.log("Application:", application);
+    let appId = application.applicationIdNo;
+    if (!appId) {
+        setActionAppId(appId);
+    }
 
     // Add navigation/API logic here
+    if (action === "Life Cycle") {
+      let appFlowData = await getApplicationFlowUser(appId);
+      if (appFlowData) {
+        console.log("Application Flow Data:", appFlowData);
+        setFlowResponse(appFlowData);
+        setIsFlowModalOpen(true);
+      }
+    }
+    else if (action === "Attached Documents") {
+      let appDocsData = await getApplicationDocumentsUser(appId);
+      if (appDocsData) {
+        console.log("Application Documents Data:", appDocsData);
+        setIsDocModalOpen(true);
+        setDocResponse(appDocsData);
+      }
+    }
   };
 
   const getApplicationFlowUser = async (applicationIdNo) => {
     try {
       const response = await fetch(
-        `http://localhost:5214/api/ApplicationFlow/GetApplicationFlowUser?applicationIdNo=${encodeURIComponent(applicationIdNo)}`,
+        `http://localhost:5214/api/CommonLicense/GetLifeCycle?applicationIdNo=${encodeURIComponent(applicationIdNo)}`,
       );
 
       if (!response.ok) {
@@ -133,6 +163,30 @@ const ActOnNewLicenseApplication = () => {
       return null;
     }
   };
+
+  const getApplicationDocumentsUser = async (applicationIdNo) => {
+    try{
+      const catCode = applicationIdNo ? applicationIdNo.substring(3, 5) : "";
+      const response = await fetch(
+        `http://localhost:5214/api/CommonLicense/GetAttachDoc?applicationIdNo=${encodeURIComponent(applicationIdNo)}&catCode=${encodeURIComponent(catCode)}`,
+      );
+
+      if (!response.ok) {
+        throw new Error("Unable to get application documents.");
+      }
+
+      const data = await response.json();
+
+      console.log("Application Documents Details:", data);
+
+      return data;
+    }
+    catch(error){
+      console.error("Application Documents API Error:", error);
+      alert(error.message);
+      return null;
+    }
+  }
 
   const handleSubmitScruiny = async () => {
     debugger;
@@ -363,8 +417,8 @@ const ActOnNewLicenseApplication = () => {
 
         throw new Error(
           data.details ||
-            data.message ||
-            `Server error. HTTP Status: ${response.status}`,
+          data.message ||
+          `Server error. HTTP Status: ${response.status}`,
         );
       }
 
@@ -789,9 +843,9 @@ const ActOnNewLicenseApplication = () => {
                     <button
                       type="button"
                       className="table-link"
-                      onClick={() => handleAction("Attached Doc", application)}
+                      onClick={() => handleAction("Attached Documents", application)}
                     >
-                      Attached Doc
+                      Attached Documents
                     </button>
 
                     <button
@@ -870,9 +924,8 @@ const ActOnNewLicenseApplication = () => {
                       <button
                         key={actionIndex}
                         type="button"
-                        className={`table-link ${
-                          action.disabled ? "disabled-action" : ""
-                        }`}
+                        className={`table-link ${action.disabled ? "disabled-action" : ""
+                          }`}
                         disabled={action.disabled}
                         onClick={() => handleAction(action.name, application)}
                       >
@@ -1264,6 +1317,25 @@ const ActOnNewLicenseApplication = () => {
           </div>
         </div>
       )}
+
+      {isFlowModalOpen && (
+        <ApplicationFlowModal
+          isOpen={isFlowModalOpen}
+          onClose={() => setIsFlowModalOpen(false)}
+          apiResponse={flowResponse}
+          applicationIdNo={actionAppId}
+        />
+      )}
+
+      {isDocModalOpen && (
+        <ApplicationDocumentsModal
+          isOpen={isDocModalOpen}
+          onClose={() => setIsDocModalOpen(false)}
+          apiResponse={docResponse}
+          applicationIdNo={actionAppId}
+        />
+      )}
+        
     </div>
   );
 };
