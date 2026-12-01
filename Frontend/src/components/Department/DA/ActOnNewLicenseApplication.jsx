@@ -444,13 +444,13 @@ const ActOnNewLicenseApplication = () => {
   const handleRejectSubmit = async () => {
     try {
       // STEP 1: Validate Remarks
-      if (!remarks.trim()) {
+      if (!rejectRemarks.trim()) {
         alert("Please enter remarks.");
         return;
       }
 
       
-      const applicationIdNo = selectedForwardApplication?.applicationIdNo;
+      const applicationIdNo = selectedRejectApplication?.applicationIdNo;
 
       if (!applicationIdNo) {
         throw new Error("Application ID not found.");
@@ -461,7 +461,7 @@ const ActOnNewLicenseApplication = () => {
 
       // STEP 4: Call RejectApplication API
       const response = await fetch(
-        `http://localhost:5214/api/ApplicationFlow/RejectApplication?applicationIdNo=${encodeURIComponent(applicationIdNo)}&RejStatusCode=${encodeURIComponent(RejStatusCode)}&Remarks=${encodeURIComponent(remarks)}`,
+        `http://localhost:5214/api/ApplicationFlow/RejectApplication?applicationIdNo=${encodeURIComponent(applicationIdNo)}&RejStatusCode=${encodeURIComponent(RejStatusCode)}&Remarks=${encodeURIComponent(rejectRemarks)}`,
         {
           method: "POST",
         },
@@ -476,6 +476,8 @@ const ActOnNewLicenseApplication = () => {
 
       
       alert(data.message || "Application Rejected Successfully");
+      setShowRejectPopup(false);
+      fetchApplications();
 
       console.log("Rejection Response:", data);
 
