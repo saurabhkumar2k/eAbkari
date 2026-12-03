@@ -1,8 +1,12 @@
 import React, { useEffect, useState, useRef } from "react";
 //import ActOnNewLicense from ""
 import "../../../Style/Scruitiny.css";
-import ApplicationFlowModal from "../../../components/ApplicationFlow";
-import ApplicationDocumentsModal from "../../../components/ApplicationDocuments";
+import ApplicationFlowModal from "../../ApplicationFlowModel";
+import ApplicationDocumentsModal from "../../ApplicationDocumentsModel";
+import ForwardApplicationModal from "../../ForwardApplicationModal";
+import SendBackApplicationModal from "../../SendBackApplicationModel";
+import RejectApplicationModal from "../../RejectApplicationModel";
+import ScrutinyApplicationModal from "../../ScrutinyApplicationModal";
 
 const ActOnNewLicenseApplication = () => {
   const currentDate = new Date();
@@ -62,6 +66,7 @@ const ActOnNewLicenseApplication = () => {
 
   const fetchApplications = async () => {
     try {
+      debugger;
       setLoading(true);
       setError("");
 
@@ -414,8 +419,8 @@ const ActOnNewLicenseApplication = () => {
 
         throw new Error(
           data.details ||
-            data.message ||
-            `Server error. HTTP Status: ${response.status}`,
+          data.message ||
+          `Server error. HTTP Status: ${response.status}`,
         );
       }
 
@@ -449,14 +454,14 @@ const ActOnNewLicenseApplication = () => {
         return;
       }
 
-      
+
       const applicationIdNo = selectedRejectApplication?.applicationIdNo;
 
       if (!applicationIdNo) {
         throw new Error("Application ID not found.");
       }
 
-     
+
       const RejStatusCode = "72";
 
       // STEP 4: Call RejectApplication API
@@ -467,21 +472,21 @@ const ActOnNewLicenseApplication = () => {
         },
       );
 
-      
+
       const data = await response.json();
 
       if (!response.ok) {
         throw new Error(data.message || "Application rejection failed.");
       }
 
-      
+
       alert(data.message || "Application Rejected Successfully");
       setShowRejectPopup(false);
       fetchApplications();
 
       console.log("Rejection Response:", data);
 
-      
+
     } catch (error) {
       console.error("Reject Application Error:", error);
       alert(error.message || "Unable to reject application.");
@@ -629,256 +634,231 @@ const ActOnNewLicenseApplication = () => {
   };
 
   return (
-    <div className="act-new-license-page">
-      <div className="act-page-header">
-        <span>Act on Pending New License Application</span>
-      </div>
-
-      <div className="act-search-section">
-        <div className="act-date-field">
-          <label>From</label>
-          <span>:</span>
-
-          <input
-            type="date"
-            value={fromDate}
-            onChange={(e) => setFromDate(e.target.value)}
-          />
-          {/* </div>
-
-
-        <div className="act-date-field"> */}
-          <label>To</label>
-          <span>:</span>
-
-          <input
-            type="date"
-            value={toDate}
-            onChange={(e) => setToDate(e.target.value)}
-          />
+    <div className="act-container">
+      {/* Header & Summary */}
+      <div className="act-header">
+        <div>
+          <h1 className="act-title">Pending New License Applications</h1>
+          <p className="act-subtitle">
+            Review, scrutinize, and process incoming license requests
+          </p>
         </div>
-
-        <button
-          type="button"
-          className="act-search-button"
-          onClick={handleSearch}
-        >
-          Search
-        </button>
+        <div className="act-badge-count">
+          Total Records: <span>{applications.length}</span>
+        </div>
       </div>
 
-      <div className="act-count">
-        Count(s) : <strong>{applications.length}</strong>
+      {/* Filter Bar */}
+      <div className="act-filter-card">
+        <div className="act-filter-group">
+          <div className="act-input-wrapper">
+            <label htmlFor="fromDate">From Date</label>
+            <input
+              id="fromDate"
+              type="date"
+              value={fromDate}
+              onChange={(e) => setFromDate(e.target.value)}
+            />
+          </div>
+
+          <div className="act-input-wrapper">
+            <label htmlFor="toDate">To Date</label>
+            <input
+              id="toDate"
+              type="date"
+              value={toDate}
+              onChange={(e) => setToDate(e.target.value)}
+            />
+          </div>
+
+          <button
+            type="button"
+            className="act-btn-primary"
+            onClick={handleSearch}
+          >
+            Search Applications
+          </button>
+        </div>
       </div>
 
-      {error && <div className="act-error">{error}</div>}
+      {/* Error Alert */}
+      {error && <div className="act-alert-error">{error}</div>}
 
-      <div className="act-table-wrapper">
-        <table className="act-license-table">
-          <thead>
-            <tr>
-              <th className="sl-column">Sl.</th>
-
-              <th className="application-column">
-                Application ID No. &amp; Date
-              </th>
-
-              <th className="view-column">Click To View</th>
-
-              <th className="action-column">Click To</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {/* LOADING */}
-
-            {loading && (
+      {/* Data Table */}
+      <div className="act-table-card">
+        <div className="act-table-responsive">
+          <table className="act-table">
+            <thead>
               <tr>
-                <td colSpan="4" className="no-record">
-                  Loading...
-                </td>
+                <th className="col-sl">Sl. No.</th>
+                <th className="col-details">Application Details</th>
+                <th className="col-view">Documents &amp; Info</th>
+                <th className="col-actions">Workflow Actions</th>
               </tr>
-            )}
-
-            {/* NO DATA */}
-
-            {!loading && applications.length === 0 && (
-              <tr>
-                <td colSpan="4" className="no-record">
-                  No application found
-                </td>
-              </tr>
-            )}
-
-            {/* DYNAMIC DATA */}
-
-            {!loading &&
-              applications.map((application, index) => (
-                <tr key={application.applicationIdNo || index}>
-                  {/* ==============================
-                      SERIAL NUMBER
-                  ============================== */}
-
-                  <td className="sl-cell">{index + 1}</td>
-
-                  {/* ==============================
-                      APPLICATION DETAILS
-                  ============================== */}
-
-                  <td className="application-details">
-                    <div className="detail-row">
-                      <span className="detail-label">App. ID</span>
-
-                      <span className="colon">:</span>
-
-                      <strong>{application.applicationIdNo}</strong>
-                    </div>
-
-                    <div className="detail-row">
-                      <span className="detail-label">License Description</span>
-
-                      <span className="colon">:</span>
-
-                      <strong className="license-description">
-                        {application.licenseeCatDesc}
-                      </strong>
-                    </div>
-
-                    <div className="detail-row">
-                      <span className="detail-label">Appl. Dt.</span>
-
-                      <span className="colon">:</span>
-
-                      <span>{application.applicationDate}</span>
-                    </div>
-
-                    <div className="detail-row">
-                      <span className="detail-label">
-                        Applicant Name/Site Name
-                      </span>
-
-                      <span className="colon">:</span>
-
-                      <span>{application.siteName}</span>
-                    </div>
-                  </td>
-
-                  {/* ==============================
-                      VIEW ACTIONS
-                  ============================== */}
-
-                  <td className="view-actions">
-                    <button
-                      type="button"
-                      className="table-link"
-                      onClick={() => handleAction("Application", application)}
-                    >
-                      Application
-                    </button>
-
-                    <button
-                      type="button"
-                      className="table-link"
-                      onClick={() =>
-                        handleAction("Attached Documents", application)
-                      }
-                    >
-                      Attached Documents
-                    </button>
-
-                    <button
-                      type="button"
-                      className="table-link"
-                      onClick={() =>
-                        handleAction("Payment Breakup", application)
-                      }
-                    >
-                      Payment Breakup
-                    </button>
-
-                    <button
-                      type="button"
-                      className="table-link"
-                      onClick={() => handleAction("Life Cycle", application)}
-                    >
-                      Life Cycle
-                    </button>
-                  </td>
-
-                  {/* ==============================
-                      VIEW ACTIONS
-                  ============================== */}
-
-                  <td className="view-actions">
-                    <button
-                      type="button"
-                      className="table-link"
-                      onClick={() => handleScrutinyApplication(application)}
-                    >
-                      Scrutiny Application
-                    </button>
-
-                    <button
-                      type="button"
-                      className="table-link"
-                      onClick={() => handleForwardSubmit(application)}
-                    >
-                      Forward Application
-                    </button>
-
-                    <button
-                      type="button"
-                      className="table-link"
-                      onClick={() => handleSendBackApplication(application)}
-                    >
-                      Send Back Application
-                    </button>
-
-                    <button
-                      type="button"
-                      className="table-link"
-                      onClick={() => handleRejectApplication(application)}
-                    >
-                      Reject Application
-                    </button>
-
-                    <button
-                      type="button"
-                      className="table-link"
-                      onClick={() =>
-                        handleAction("Generate Offer Letter", application)
-                      }
-                    >
-                      Generate Offer Letter
-                    </button>
-                  </td>
-
-                  {/* ==============================
-                      ACTIONS
-                  ============================== */}
-
-                  <td className="main-actions">
-                    {application.actionLinks?.map((action, actionIndex) => (
-                      <button
-                        key={actionIndex}
-                        type="button"
-                        className={`table-link ${
-                          action.disabled ? "disabled-action" : ""
-                        }`}
-                        disabled={action.disabled}
-                        onClick={() => handleAction(action.name, application)}
-                      >
-                        {action.name}
-                      </button>
-                    ))}
+            </thead>
+            <tbody>
+              {/* LOADING STATE */}
+              {loading && (
+                <tr>
+                  <td colSpan="4" className="act-empty-state">
+                    <div className="act-spinner"></div>
+                    <span>Loading applications...</span>
                   </td>
                 </tr>
-              ))}
-          </tbody>
-        </table>
+              )}
+
+              {/* EMPTY STATE */}
+              {!loading && applications.length === 0 && (
+                <tr>
+                  <td colSpan="4" className="act-empty-state">
+                    No pending applications found for the selected dates.
+                  </td>
+                </tr>
+              )}
+
+              {/* DATA ROWS */}
+              {!loading &&
+                applications.map((application, index) => (
+                  <tr key={application.applicationIdNo || index}>
+                    <td className="col-sl">{index + 1}</td>
+
+                    {/* Application Details */}
+                    <td className="col-details">
+                      <div className="app-id-row">
+                        <span className="app-id-pill">
+                          {application.applicationIdNo}
+                        </span>
+                        <span className="app-date">
+                          {/* Applied: {application.applicationDate} */}
+                          Application Date:{" "}
+                          {application.applicationDate
+                            ? new Date(application.applicationDate).toLocaleDateString("en-IN", {
+                              day: "2-digit",
+                              month: "2-digit",
+                              year: "numeric",
+                            })
+                            : "N/A"}
+
+                        </span>
+                      </div>
+                      <div className="app-category">
+                        {application.licenseeCatDesc}
+                      </div>
+                      <div className="app-applicant">
+                        <span>Applicant / Site:</span>{" "}
+                        <strong>{application.siteName}</strong>
+                      </div>
+                    </td>
+
+                    {/* Click to View */}
+                    <td className="col-view">
+                      <div className="btn-stack-vertical">
+                        <button
+                          type="button"
+                          className="btn-ghost"
+                          onClick={() =>
+                            handleAction("Application", application)
+                          }
+                        >
+                          Application Form
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-ghost"
+                          onClick={() =>
+                            handleAction("Attached Documents", application)
+                          }
+                        >
+                          Attached Documents
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-ghost"
+                          onClick={() =>
+                            handleAction("Payment Breakup", application)
+                          }
+                        >
+                          Payment Breakup
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-ghost"
+                          onClick={() =>
+                            handleAction("Life Cycle", application)
+                          }
+                        >
+                          Life Cycle
+                        </button>
+                      </div>
+                    </td>
+
+                    {/* Click To (Workflow + Dynamic Actions) */}
+                    <td className="col-actions">
+                      <div className="action-grid">
+                        <button
+                          type="button"
+                          className="btn-action btn-outline"
+                          onClick={() =>
+                            handleScrutinyApplication(application)
+                          }
+                        >
+                          Scrutiny
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-action btn-info"
+                          onClick={() => handleForwardSubmit(application)}
+                        >
+                          Forward Application
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-action btn-warning"
+                          onClick={() =>
+                            handleSendBackApplication(application)
+                          }
+                        >
+                          Send Back Application
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-action btn-danger"
+                          onClick={() => handleRejectApplication(application)}
+                        >
+                          Reject Application
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-action btn-success full-span"
+                          onClick={() =>
+                            handleAction("Generate Offer Letter", application)
+                          }
+                        >
+                          Generate Offer Letter
+                        </button>
+
+                        {/* Dynamic Action Links */}
+                        {application.actionLinks?.map((action, actionIndex) => (
+                          <button
+                            key={actionIndex}
+                            type="button"
+                            className="btn-action btn-outline full-span"
+                            disabled={action.disabled}
+                            onClick={() => handleAction(action.name, application)}
+                          >
+                            {action.name}
+                          </button>
+                        ))}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
       </div>
 
-      {showScrutinyPopup && (
+      {showScrutinyPopup && false && (
         <div
           className="scrutiny-modal-overlay"
           onClick={() => setShowScrutinyPopup(false)}
@@ -1141,9 +1121,24 @@ const ActOnNewLicenseApplication = () => {
           </div>
         </div>
       )}
+      {showScrutinyPopup && (
+        <ScrutinyApplicationModal
+          showScrutinyPopup={showScrutinyPopup}
+          setShowScrutinyPopup={setShowScrutinyPopup}
+          selectedApplication={selectedApplication}
+          scrutinyLoading={scrutinyLoading}
+          scrutinyError={scrutinyError}
+          scrutinyDocuments={scrutinyDocuments}
+          setScrutinyDocuments={setScrutinyDocuments}
+          remarksInputRefs={remarksInputRefs}
+          applicationComplete={applicationComplete}
+          setApplicationComplete={setApplicationComplete}
+          handleSubmitScruiny={handleSubmitScruiny}
+        />
+      )}
 
 
-      {showForwardPopup && (
+      {showForwardPopup && false && (
         <div
           className="forward-modal-overlay"
           onClick={() => {
@@ -1250,9 +1245,20 @@ const ActOnNewLicenseApplication = () => {
           </div>
         </div>
       )}
+      {showForwardPopup && (
+        <ForwardApplicationModal
+          isOpen={showForwardPopup}
+          onClose={() => setShowForwardPopup(false)}
+          application={selectedForwardApplication}
+          remarks={remarks}
+          setRemarks={setRemarks}
+          onSubmit={handleForwardAction}
+        />
+
+      )}
 
 
-      {showSendBackdPopup && (
+      {showSendBackdPopup && false && (
         <div
           className="sendback-modal-overlay"
           onClick={() => {
@@ -1384,9 +1390,22 @@ const ActOnNewLicenseApplication = () => {
           </div>
         </div>
       )}
+      {showSendBackdPopup && (
+        <SendBackApplicationModal
+          isOpen={showSendBackdPopup}
+          onClose={() => setShowSendBackPopup(false)}
+          application={selectedSendBackApplication}
+          sendBackType={sendBackType}
+          setSendBackType={setSendBackType}
+          remarks={sendBackRemarks}
+          setRemarks={setSendBackRemarks}
+          isSendingBack={isSendingBack}
+          onSubmit={handleSendBackSubmit}
+        />
+      )}
 
 
-      {showRejectdPopup && (
+      {showRejectdPopup && false && (
         <div
           className="reject-modal-overlay"
           onClick={() => {
@@ -1493,6 +1512,16 @@ const ActOnNewLicenseApplication = () => {
             </div>
           </div>
         </div>
+      )}
+      {showRejectdPopup && (
+        <RejectApplicationModal
+          isOpen={showRejectdPopup}
+          onClose={() => setShowRejectPopup(false)}
+          application={selectedRejectApplication}
+          remarks={rejectRemarks}
+          setRemarks={setRejectRemarks}
+          onSubmit={handleRejectSubmit}
+        />
       )}
 
 
