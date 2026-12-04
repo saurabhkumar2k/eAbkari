@@ -182,8 +182,7 @@ const ActOnNewLicenseApplication = () => {
       console.log("Application Documents Details:", data);
 
       return data;
-    }
-    catch (error) {
+    } catch (error) {
       console.error("Application Documents API Error:", error);
       alert(error.message);
       return null;
@@ -419,8 +418,8 @@ const ActOnNewLicenseApplication = () => {
 
         throw new Error(
           data.details ||
-          data.message ||
-          `Server error. HTTP Status: ${response.status}`,
+            data.message ||
+            `Server error. HTTP Status: ${response.status}`,
         );
       }
 
@@ -454,13 +453,11 @@ const ActOnNewLicenseApplication = () => {
         return;
       }
 
-
       const applicationIdNo = selectedRejectApplication?.applicationIdNo;
 
       if (!applicationIdNo) {
         throw new Error("Application ID not found.");
       }
-
 
       const RejStatusCode = "72";
 
@@ -472,21 +469,17 @@ const ActOnNewLicenseApplication = () => {
         },
       );
 
-
       const data = await response.json();
 
       if (!response.ok) {
         throw new Error(data.message || "Application rejection failed.");
       }
 
-
       alert(data.message || "Application Rejected Successfully");
       setShowRejectPopup(false);
       fetchApplications();
 
       console.log("Rejection Response:", data);
-
-
     } catch (error) {
       console.error("Reject Application Error:", error);
       alert(error.message || "Unable to reject application.");
@@ -732,13 +725,14 @@ const ActOnNewLicenseApplication = () => {
                           {/* Applied: {application.applicationDate} */}
                           Application Date:{" "}
                           {application.applicationDate
-                            ? new Date(application.applicationDate).toLocaleDateString("en-IN", {
-                              day: "2-digit",
-                              month: "2-digit",
-                              year: "numeric",
-                            })
+                            ? new Date(
+                                application.applicationDate,
+                              ).toLocaleDateString("en-IN", {
+                                day: "2-digit",
+                                month: "2-digit",
+                                year: "numeric",
+                              })
                             : "N/A"}
-
                         </span>
                       </div>
                       <div className="app-category">
@@ -798,9 +792,7 @@ const ActOnNewLicenseApplication = () => {
                         <button
                           type="button"
                           className="btn-action btn-outline"
-                          onClick={() =>
-                            handleScrutinyApplication(application)
-                          }
+                          onClick={() => handleScrutinyApplication(application)}
                         >
                           Scrutiny
                         </button>
@@ -814,9 +806,7 @@ const ActOnNewLicenseApplication = () => {
                         <button
                           type="button"
                           className="btn-action btn-warning"
-                          onClick={() =>
-                            handleSendBackApplication(application)
-                          }
+                          onClick={() => handleSendBackApplication(application)}
                         >
                           Send Back Application
                         </button>
@@ -836,6 +826,15 @@ const ActOnNewLicenseApplication = () => {
                         >
                           Generate Offer Letter
                         </button>
+                        <button
+                          type="button"
+                          className="btn-action btn-success full-span"
+                          onClick={() =>
+                            handleAction("Generate License", application)
+                          }
+                        >
+                          Generate License
+                        </button>
 
                         {/* Dynamic Action Links */}
                         {application.actionLinks?.map((action, actionIndex) => (
@@ -844,7 +843,9 @@ const ActOnNewLicenseApplication = () => {
                             type="button"
                             className="btn-action btn-outline full-span"
                             disabled={action.disabled}
-                            onClick={() => handleAction(action.name, application)}
+                            onClick={() =>
+                              handleAction(action.name, application)
+                            }
                           >
                             {action.name}
                           </button>
@@ -948,7 +949,10 @@ const ActOnNewLicenseApplication = () => {
                       </tr>
                     ) : scrutinyError ? (
                       <tr>
-                        <td colSpan="7" className="scrutiny-state-cell scrutiny-error-text">
+                        <td
+                          colSpan="7"
+                          className="scrutiny-state-cell scrutiny-error-text"
+                        >
                           {scrutinyError}
                         </td>
                       </tr>
@@ -973,7 +977,9 @@ const ActOnNewLicenseApplication = () => {
                                   : "scrutiny-status-no"
                               }
                             >
-                              {row.uploadStatus === "Y" ? "Yes" : row.uploadStatus || "No"}
+                              {row.uploadStatus === "Y"
+                                ? "Yes"
+                                : row.uploadStatus || "No"}
                             </span>
                           </td>
 
@@ -1013,8 +1019,10 @@ const ActOnNewLicenseApplication = () => {
                                   onChange={() => {
                                     setScrutinyDocuments((prev) =>
                                       prev.map((item, i) =>
-                                        i === index ? { ...item, isValid: "Y" } : item
-                                      )
+                                        i === index
+                                          ? { ...item, isValid: "Y" }
+                                          : item,
+                                      ),
                                     );
                                   }}
                                 />
@@ -1030,8 +1038,10 @@ const ActOnNewLicenseApplication = () => {
                                   onChange={() => {
                                     setScrutinyDocuments((prev) =>
                                       prev.map((item, i) =>
-                                        i === index ? { ...item, isValid: "N" } : item
-                                      )
+                                        i === index
+                                          ? { ...item, isValid: "N" }
+                                          : item,
+                                      ),
                                     );
                                   }}
                                 />
@@ -1054,8 +1064,8 @@ const ActOnNewLicenseApplication = () => {
                                   prev.map((item, i) =>
                                     i === index
                                       ? { ...item, remarks: e.target.value }
-                                      : item
-                                  )
+                                      : item,
+                                  ),
                                 );
                               }}
                             />
@@ -1072,7 +1082,8 @@ const ActOnNewLicenseApplication = () => {
             <div className="scrutiny-modal-footer">
               <div className="scrutiny-complete-box">
                 <span className="scrutiny-complete-question">
-                  Whether Application is Complete? <span className="scrutiny-req">*</span>
+                  Whether Application is Complete?{" "}
+                  <span className="scrutiny-req">*</span>
                 </span>
 
                 <div className="scrutiny-complete-options">
@@ -1137,7 +1148,6 @@ const ActOnNewLicenseApplication = () => {
         />
       )}
 
-
       {showForwardPopup && false && (
         <div
           className="forward-modal-overlay"
@@ -1198,13 +1208,14 @@ const ActOnNewLicenseApplication = () => {
             {/* Body */}
             <div className="forward-modal-body">
               <div className="forward-info-banner">
-                Add forwarding notes or scrutiny observations below. This message
-                will be visible to the next reviewing officer.
+                Add forwarding notes or scrutiny observations below. This
+                message will be visible to the next reviewing officer.
               </div>
 
               <div className="forward-field-group">
                 <label htmlFor="forwardRemarksInput" className="forward-label">
-                  Forwarding Remarks <span className="forward-required-star">*</span>
+                  Forwarding Remarks{" "}
+                  <span className="forward-required-star">*</span>
                 </label>
                 <textarea
                   id="forwardRemarksInput"
@@ -1254,9 +1265,7 @@ const ActOnNewLicenseApplication = () => {
           setRemarks={setRemarks}
           onSubmit={handleForwardAction}
         />
-
       )}
-
 
       {showSendBackdPopup && false && (
         <div
@@ -1292,7 +1301,9 @@ const ActOnNewLicenseApplication = () => {
                 </div>
 
                 <div>
-                  <h3 className="sendback-modal-title">Send Back Application</h3>
+                  <h3 className="sendback-modal-title">
+                    Send Back Application
+                  </h3>
                   <div className="sendback-id-row">
                     <span className="sendback-id-label">Application ID:</span>
                     <span className="sendback-id-badge">
@@ -1345,8 +1356,12 @@ const ActOnNewLicenseApplication = () => {
 
               {/* Remarks Textarea */}
               <div className="sendback-field-group">
-                <label htmlFor="sendBackRemarksInput" className="sendback-label">
-                  Send Back Remarks <span className="sendback-required-star">*</span>
+                <label
+                  htmlFor="sendBackRemarksInput"
+                  className="sendback-label"
+                >
+                  Send Back Remarks{" "}
+                  <span className="sendback-required-star">*</span>
                 </label>
                 <textarea
                   id="sendBackRemarksInput"
@@ -1403,7 +1418,6 @@ const ActOnNewLicenseApplication = () => {
           onSubmit={handleSendBackSubmit}
         />
       )}
-
 
       {showRejectdPopup && false && (
         <div
@@ -1466,8 +1480,8 @@ const ActOnNewLicenseApplication = () => {
             {/* Body */}
             <div className="reject-modal-body">
               <div className="reject-warning-banner">
-                Please provide a clear reason for rejecting this application. This
-                remark will be recorded in the application history.
+                Please provide a clear reason for rejecting this application.
+                This remark will be recorded in the application history.
               </div>
 
               <div className="reject-field-group">
@@ -1523,7 +1537,6 @@ const ActOnNewLicenseApplication = () => {
           onSubmit={handleRejectSubmit}
         />
       )}
-
 
       {isFlowModalOpen && (
         <ApplicationFlowModal
