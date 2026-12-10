@@ -1,5 +1,6 @@
 using backend.Application.Interfaces.ApplicationFlow;
 using backend.Core.DTOs;
+using backend.Core.Entities;
 using backend.Core.Entities.ApplicationFlow;
 using backend.Core.Interfaces.ApplicationFlow;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -79,40 +80,40 @@ namespace backend.Application.Services.ApplicationFlow
             string senderUserID;
             int senderForwardingLevel;
 
-            if (previousHistory == null)
-            {
-                // First forwarding: Applicant -> DA
-                senderUserTypeCode = "00";
-                senderUserID = dto.SenderUserID;
-                senderForwardingLevel = 0;
-            }
-            else
-            {
-                // Previous receiver becomes the current sender
-                senderUserTypeCode = previousHistory.ReceiverUserTypeCode;
-                senderUserID = previousHistory.ReceiverUserID;
-                senderForwardingLevel =
-                    Convert.ToInt32(previousHistory.ReceiverForwardingLevel);
-            }
+            // if (previousHistory == null)
+            // {
+            // First forwarding: Applicant -> DA
+            senderUserTypeCode = dto.SenderUserTypeCode;
+            senderUserID = dto.SenderUserID;
+            senderForwardingLevel = Convert.ToInt32(previousHistory?.ReceiverForwardingLevel ?? "0");
+            // }
+            // else
+            // {
+            //     // Previous receiver becomes the current sender
+            //     senderUserTypeCode = previousHistory.ReceiverUserTypeCode;
+            //     senderUserID = previousHistory.ReceiverUserID;
+            //     senderForwardingLevel =
+            //         Convert.ToInt32(previousHistory.ReceiverForwardingLevel);
+            // }
 
             // STEP 2: Find the next receiver using the actual sender type
-            var nextReceiver = await _applicationFlowRepository.GetNextReceiver(
-                dto.FlowUpto,
-                senderUserTypeCode
-            );
+            // var nextReceiver = await _applicationFlowRepository.GetNextReceiver(
+            //     dto.FlowUpto,
+            //     senderUserTypeCode
+            // );
 
-            if (nextReceiver == null)
-            {
-                throw new Exception(
-                    "No next receiver found for SenderUserTypeCode: "
-                    + senderUserTypeCode
-                );
-            }
+            // if (nextReceiver == null)
+            // {
+            //     throw new Exception(
+            //         "No next receiver found for SenderUserTypeCode: "
+            //         + senderUserTypeCode
+            //     );
+            // }
 
-            var receiverForwardingLevel = Math.Max(
-                1,
-                Convert.ToInt32(nextReceiver.SlNo) - 1
-            );
+            // var receiverForwardingLevel = Math.Max(
+            //     1,
+            //     Convert.ToInt32(nextReceiver.SlNo) - 1
+            // );
 
             // STEP 4: Create a new history record
             var accessPermissionHistory = new PlaAccessPermissionHistory
@@ -129,9 +130,12 @@ namespace backend.Application.Services.ApplicationFlow
                 SenderUserID = senderUserID,
                 SenderForwardingLevel = senderForwardingLevel,
 
-                ReceiverUserTypeCode = nextReceiver.UserTypeCode.ToString(),
-                ReceiverUserID = nextReceiver.UserID,
-                ReceiverForwardingLevel = receiverForwardingLevel.ToString(),
+                // ReceiverUserTypeCode = nextReceiver.UserTypeCode.ToString(),
+                // ReceiverUserID = nextReceiver.UserID,
+                // ReceiverForwardingLevel = receiverForwardingLevel.ToString(),
+                ReceiverUserTypeCode = dto.ReceiverUserTypeCode,
+                ReceiverUserID = dto.ReceiverUserID,
+                ReceiverForwardingLevel = dto.ReceiverForwardingLevel,
 
                 PreScrutinyStatus = dto.PreScrutinyStatus,
                 FixDateEnquiry = dto.FixDateEnquiry,
@@ -148,9 +152,14 @@ namespace backend.Application.Services.ApplicationFlow
         }
 
 
-        public async Task<List<ApplicationsPermissionHistoryDto>> GetAccessPermissionHistory(string userId, DateOnly fromDate, DateOnly toDate)
+        public async Task<ApiResponse<List<ApplicationsPermissionHistoryDto>>> GetAccessPermissionHistory(string userId, DateOnly fromDate, DateOnly toDate)
         {
-            return await _applicationFlowRepository.GetAccessPermissionHistory(userId, fromDate, toDate);
+            var flowData = await _applicationFlowRepository.GetAccessPermissionHistory(userId, fromDate, toDate);
+            if (flowData == null)
+            {
+                return ApiResponse<List<ApplicationsPermissionHistoryDto>>.Fail("Request data is null");
+            }
+            return ApiResponse<List<ApplicationsPermissionHistoryDto>>.Ok(flowData, "Request successful");
         }
 
 
@@ -159,7 +168,37 @@ namespace backend.Application.Services.ApplicationFlow
             return await _applicationFlowRepository.GetApplicationFlowUser(applicationIdNo);
         }
 
-        public async Task<string> RejectApplication(string applicationIdNo, string RejStatusCode,string Remarks)
+        public async Task<ApiResponse<FlowHierarchyMappingDto>> GetApplicationFlowNextUser(string FlowUpto, string senderUserTypeCode)
+        {
+
+            var nextReceiver = await _applicationFlowRepository.GetNextReceiver(
+                FlowUpto,
+                senderUserTypeCode
+            );
+
+            if (nextReceiver == null)
+            {
+                
+                return ApiResponse<FlowHierarchyMappingDto>.Fail("User not found");
+            }
+
+            var dto = new FlowHierarchyMappingDto
+            {
+                SlNo = nextReceiver.SlNo,
+                FlowUpto = nextReceiver.FlowUpto ?? string.Empty,
+                HierarchyID = nextReceiver.HierarchyID,
+                UserID = nextReceiver.UserID ?? string.Empty,
+                UserTypeCode = nextReceiver.UserTypeCode,
+                CategoryType = nextReceiver.CategoryType,
+                Active = nextReceiver.Active,
+                ActionDate = nextReceiver.ActionDate
+            };
+
+            return ApiResponse<FlowHierarchyMappingDto>.Ok(dto);
+        }
+
+
+        public async Task<string> RejectApplication(string applicationIdNo, string RejStatusCode, string Remarks)
         {
             if (string.IsNullOrWhiteSpace(applicationIdNo))
                 throw new ArgumentNullException(nameof(applicationIdNo));
@@ -169,7 +208,7 @@ namespace backend.Application.Services.ApplicationFlow
             if (string.IsNullOrWhiteSpace(Remarks))
                 throw new ArgumentNullException(nameof(Remarks));
 
-            return await _applicationFlowRepository.RejectApplication(applicationIdNo, RejStatusCode,Remarks);
+            return await _applicationFlowRepository.RejectApplication(applicationIdNo, RejStatusCode, Remarks);
         }
 
         public async Task<string> SendBackApplication(SendBackApplicationDto dto)

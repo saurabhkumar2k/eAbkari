@@ -1,4 +1,5 @@
 using backend.Core.DTOs;
+using backend.Core.Entities;
 using backend.Core.Entities.ApplicationFlow;
 namespace backend.Application.Interfaces.ApplicationFlow
 {
@@ -11,9 +12,11 @@ namespace backend.Application.Interfaces.ApplicationFlow
         Task<string> SendBackApplication(SendBackApplicationDto dto);
 
 
-        Task<List<ApplicationsPermissionHistoryDto>> GetAccessPermissionHistory(string userId, DateOnly fromDate, DateOnly toDate);
+        Task<ApiResponse<List<ApplicationsPermissionHistoryDto>>> GetAccessPermissionHistory(string userId, DateOnly fromDate, DateOnly toDate);
 
         Task<ApplicationFlowUserResult?> GetApplicationFlowUser(string applicationIdNo);
+
+        Task<ApiResponse<FlowHierarchyMappingDto>> GetApplicationFlowNextUser(string flowUpto, string senderUserTypeCode);
 
 
     }

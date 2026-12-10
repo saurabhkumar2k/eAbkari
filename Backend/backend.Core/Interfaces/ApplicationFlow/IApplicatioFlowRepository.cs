@@ -1,4 +1,5 @@
 using backend.Core.DTOs;
+using backend.Core.Entities;
 using backend.Core.Entities.ApplicationFlow;
 
 namespace backend.Core.Interfaces.ApplicationFlow

@@ -91,10 +91,10 @@ namespace backend.API.ApplicationFlow.Controllers
             var history = await _applicationFlowService
                 .GetAccessPermissionHistory(userId, DateOnly.FromDateTime(fromDate), DateOnly.FromDateTime(toDate));
 
-            if (history == null || !history.Any())
-            {
-                return NotFound("No access permission history found.");
-            }
+            // if (history == null || !history.Any())
+            // {
+            //     return NotFound("No access permission history found.");
+            // }
 
             return Ok(history);
         }
@@ -110,6 +110,24 @@ namespace backend.API.ApplicationFlow.Controllers
             }
 
             var result = await _applicationFlowService.GetApplicationFlowUser(applicationIdNo);
+
+            if (result == null)
+            {
+                return NotFound("Application flow details not found.");
+            }
+
+            return Ok(result);
+        }
+
+        [HttpGet("GetApplicationFlowNextUser")]
+        public async Task<IActionResult> GetApplicationFlowNextUser([FromQuery] string flowUpto, string senderUserTypeCode)
+        {
+            if (string.IsNullOrWhiteSpace(flowUpto) || string.IsNullOrWhiteSpace(senderUserTypeCode))
+            {
+                return BadRequest("Application ID is required.");
+            }
+
+            var result = await _applicationFlowService.GetApplicationFlowNextUser( flowUpto,  senderUserTypeCode);
 
             if (result == null)
             {
