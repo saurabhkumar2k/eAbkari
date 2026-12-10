@@ -1128,12 +1128,6 @@ export default function ApplicantDashboard({ onLogout, onNavigateToHome }) {
                         </button>
                       )}
 
-                      {/* <button
-                        onClick={() => handleForwardApplication(app.applicationIdNo)}
-                        className="application-btn"
-                      >
-                        Forward Application
-                      </button> */}
 
                       {/* <PDFDownloadLink
   document={<ReportPrintL1 applicant={applicant} />}

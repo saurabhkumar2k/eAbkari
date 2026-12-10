@@ -18,7 +18,7 @@ const ActOnNewLicenseApplication = () => {
   const toDateValue = new Date();
 
   const fromDateValue = new Date();
-  fromDateValue.setDate(fromDateValue.getDate() - 15);
+  fromDateValue.setDate(fromDateValue.getDate() - 30);
 
   const [fromDate, setFromDate] = useState(formatDate(fromDateValue));
   const [toDate, setToDate] = useState(formatDate(toDateValue));
@@ -88,8 +88,12 @@ const ActOnNewLicenseApplication = () => {
       const data = await response.json();
       console.log("data", data);
 
+      if (!data.success) {
+        alert("api failed");
+      }
+
       // If API directly returns an array
-      setApplications(data);
+      setApplications(data.data);
 
       // If your API returns { data: [...] }
       // use:
@@ -526,11 +530,31 @@ const ActOnNewLicenseApplication = () => {
       const flowData = await flowResponse.json();
 
       const flowUpto = String(flowData.flowUpto);
+      const userTypeCode = String(flowData.userTypeCode);
 
       console.log("FlowUpto:", flowUpto);
 
+      const senderUserTypeCode = localStorage.getItem("userId");
+
+      const nextUser = await fetch(
+        `http://localhost:5214/api/ApplicationFlow/GetApplicationFlowNextUser?flowUpto=${encodeURIComponent(flowUpto)}&senderUserTypeCode=${encodeURIComponent(senderUserTypeCode)}`,
+      );
+      if (!nextUser.success) {
+        throw new Error(`Unable to get User details: ${await nextUser.text()}`);
+      }
+
+      const Data = await nextUser.json();
+
+      const ReciveruserID = String(Data.data.userID)
+      const ReciveruserTypeCode = String(Data.data.userTypeCode)
+      const slNo = parseInt(Data.data.slNo)
+      const ReceiverForwardingLevel = slNo - 1
+
       // STEP 2: Prepare all PlaAccessPermissionHistory columns
       const currentDate = new Date().toISOString();
+
+      // const nextReceiver = ;
+      // const receiverForwardingLevel = ;
 
       const obj = {
         applicationIdNo: applicationIdNo,
@@ -543,9 +567,9 @@ const ActOnNewLicenseApplication = () => {
         senderUserID: regId,
         senderForwardingLevel: 0,
 
-        receiverUserTypeCode: "",
-        receiverUserID: null,
-        receiverForwardingLevel: null,
+        receiverUserTypeCode: ReciveruserTypeCode,
+        receiverUserID: ReciveruserID,
+        receiverForwardingLevel: ReceiverForwardingLevel,
 
         preScrutinyStatus: null,
         fixDateEnquiry: null,
