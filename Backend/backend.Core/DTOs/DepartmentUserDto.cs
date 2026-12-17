@@ -51,6 +51,7 @@ namespace backend.Core.DTOs
         public string UserId { get; set; }
         public string UserName { get; set; }
         public string RoleName { get; set; }
+        public string UserTypeCode { get; set; }
 
         //public long BranchName { get; set; }
     }

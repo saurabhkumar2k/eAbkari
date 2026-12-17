@@ -57,8 +57,9 @@ export default function DepartmentLogin({ onNavigateHome, onLoginSuccess }) {
       }
 
       console.log("API Response:", data);
-    localStorage.setItem("userId", data.userId);
-console.log("LOGIN RESPONSE:", data);
+      localStorage.setItem("userId", data.userId);
+      localStorage.setItem("userCode", data.userTypeCode);
+      console.log("LOGIN RESPONSE:", data);
       // // Check Password
       // if (password !== 'Test@1234') {
       //   setError('Invalid password. Please enter the correct password (Test@1234).');
@@ -72,19 +73,19 @@ console.log("LOGIN RESPONSE:", data);
         } else {
           window.location.href = '/dadashboard';
         }
-      }else if (data.userRole.toUpperCase() === 'SO') {
+      } else if (data.userRole.toUpperCase() === 'SO') {
         if (onLoginSuccess) {
           onLoginSuccess('SO');
         } else {
           window.location.href = '/dadashboard';
         }
-      }else if (data.userRole.toUpperCase() === 'AC') {
+      } else if (data.userRole.toUpperCase() === 'AC') {
         if (onLoginSuccess) {
           onLoginSuccess('AC');
         } else {
           window.location.href = '/dadashboard';
         }
-      }else if (data.userRole.toUpperCase() === 'DC') {
+      } else if (data.userRole.toUpperCase() === 'DC') {
         if (onLoginSuccess) {
           onLoginSuccess('DC');
         } else {
