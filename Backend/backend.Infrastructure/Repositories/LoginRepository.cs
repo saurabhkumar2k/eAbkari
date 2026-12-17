@@ -23,20 +23,20 @@ namespace backend.Infrastructure.Repositories
 
         public async Task<MstUsReg?> AuthenticateAsync(string userId, string password)
         {
-        
-                return await _context.MstUsReg
-                    .FirstOrDefaultAsync(u => u.UserId == userId && u.Password == password);
-        
+
+            return await _context.MstUsReg
+                .FirstOrDefaultAsync(u => u.UserId == userId && u.Password == password);
+
         }
 
-         public async Task<MstUsReg?> LoginAuthenticateAsync(string userId, string password)
+        public async Task<MstUsReg?> LoginAuthenticateAsync(string userId, string password)
         {
             return await _context.MstUsReg
                 .FirstOrDefaultAsync(u => u.UserId == userId && u.Password == password);
         }
 
 
-         public async Task SaveTokenAsync(string userId, string token)
+        public async Task SaveTokenAsync(string userId, string token)
         {
             var user = await _context.MstUsReg.FirstOrDefaultAsync(u => u.UserId == userId);
             if (user is null)
@@ -85,18 +85,27 @@ namespace backend.Infrastructure.Repositories
        .FirstOrDefaultAsync(x =>
            x.UserId == userId &&
            x.PasswordHash == password);
-            
-            
+
+
             if (user == null)
                 return null;
 
 
-            
+
 
             //var userRole = await _context.DeptUserRoles.FirstOrDefaultAsync(x => x.UserId == userId);
+            // var userRole = await _context.DeptUserRoles
+            //     .Where(x => x.UserId == userId)
+            //     .Select(x => x.MstRoles.RoleName)
+            //     .FirstOrDefaultAsync();
+
             var userRole = await _context.DeptUserRoles
                 .Where(x => x.UserId == userId)
-                .Select(x => x.MstRoles.RoleName)
+                .Select(x => new
+                {
+                    RoleName = x.MstRoles.RoleName,
+                    UserTypeCode = x.UserTypeCode
+                })
                 .FirstOrDefaultAsync();
 
             return await _context.DepartmentUsers
@@ -105,7 +114,8 @@ namespace backend.Infrastructure.Repositories
                 {
                     UserId = x.UserId,
                     UserName = x.UserName,
-                    RoleName = userRole
+                    RoleName = userRole.RoleName,
+                    UserTypeCode = userRole.UserTypeCode
                 })
                 .FirstOrDefaultAsync();
 

@@ -169,6 +169,7 @@ namespace backend.API.Controllers
                     ExpiresAt = tokenPair.ExpiresAt,
                     UserId = DeptUser.UserId,
                     UserRole = DeptUser.RoleName,
+                    UserTypeCode = DeptUser.UserTypeCode,
                     UserType = "DEPT",
                     RedirectUrl = "/applicantdashboard"
                 });

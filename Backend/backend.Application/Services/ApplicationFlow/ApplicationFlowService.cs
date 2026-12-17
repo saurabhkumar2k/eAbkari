@@ -141,7 +141,8 @@ namespace backend.Application.Services.ApplicationFlow
                 FixDateEnquiry = dto.FixDateEnquiry,
                 TransactionRemarks = dto.TransactionRemarks,
                 TransactionStatusCode = dto.TransactionStatusCode,
-                OprDate = dto.OprDate
+                OprDate = dto.OprDate,
+                UserId = senderUserID
             };
 
             await _applicationFlowRepository.SaveAccessPermissionHistory(
