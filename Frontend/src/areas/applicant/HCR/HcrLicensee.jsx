@@ -15,6 +15,7 @@ import HcrPersonalDocumentsStep from "./HcrPersonalDocumentsStep";
 import HcrSiteDocumentsStep from "./HcrSiteDocumentsStep";
 import HcrDeclarationStep from "./HcrDeclarationStep";
 // import RestaurantAdditionalDetails from "../../../components/RestaurantAdditionalDetails";
+import Loader from "../../../components/Looder";
 
 import {
   validateAdditionalSiteData,
@@ -135,6 +136,8 @@ export default function HcrLicensee({
   const [submitSuccess, setSubmitSuccess] = useState(false);
 
   const [receiptData, setReceiptData] = useState(null);
+
+  const [looder, setLooder] = useState(false);
 
   // =========================================================
   // Selected license
@@ -619,22 +622,40 @@ export default function HcrLicensee({
   // =========================================================
 
   useEffect(() => {
-    //debugger;
-    // console.log("Previous application check");
     if (!regId) return;
 
-    // Create an async helper function inside useEffect
-    const checkApplicationData = async () => {
-      // Await the actual true/false result of the promise
-      const hasPreviousData = await loadPreviousAppData(regId);
+    let cancelled = false;
 
-      if (!hasPreviousData) {
-        loadApplicantData(regId);
+    const checkApplicationData = async () => {
+      setLooder(true);
+      try {
+        await new Promise((resolve) => setTimeout(resolve, 30000));
+        if (cancelled) return;
+
+        const hasPreviousData = await loadPreviousAppData(regId);
+        if (cancelled) return;
+
+        if (!hasPreviousData) {
+          await loadApplicantData(regId);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          console.error("Error checking application data:", error);
+        }
+      } finally {
+        if (!cancelled) {
+          setLooder(false);
+        }
       }
     };
 
     checkApplicationData();
+
+    return () => {
+      cancelled = true;
+    };
   }, [regId]);
+
 
   const loadApplicantData = async (registrationId) => {
     //debugger;
@@ -1138,9 +1159,9 @@ export default function HcrLicensee({
           acc[currentItem.docID] = {
             file: {}, // Default empty file object
             previewUrl: currentItem.docUrl || "", // Maps your API URL to the preview URL field
-            validityDate : currentItem.vallidUpto || "",
-            isValid : currentItem.isValid || false,
-            isMandatory : currentItem.isMandatory || false,
+            validityDate: currentItem.vallidUpto || "",
+            isValid: currentItem.isValid || false,
+            isMandatory: currentItem.isMandatory || false,
 
           };
         }
@@ -2597,104 +2618,114 @@ export default function HcrLicensee({
   };
 
   const handleNext = async () => {
-    //debugger;
-    if (currentStep === 1) {
-      const success = await saveApplicant();
+    if (looder) return;
+    try {
+      setLooder(true);
 
-      if (success) {
-        setCurrentStep(2);
-        // setCurrentStep(6);
-      }
+      //debugger;
+      if (currentStep === 1) {
+        const success = await saveApplicant();
 
-      return;
-    }
+        if (success) {
+          setCurrentStep(2);
+          // setCurrentStep(6);
+        }
 
-    // if (currentStep === 2) && (selectedLicenseCode === "52" || selectedLicenseCode === "43"){
-    //   const success = await saveRestaurant();
-
-    //   if (success) {
-    //     setCurrentStep(4);
-    //   }
-
-    //   return;
-    // }
-
-    // if (currentStep === 2) {
-    //   const success = await saveRestaurant();
-
-    //   if (success) {
-    //     setCurrentStep(3);
-    //   }
-
-    //   return;
-    // }
-
-    if (
-      currentStep === 2 &&
-      (selectedLicenseCode === "52" || selectedLicenseCode === "43")
-    ) {
-      const success = await saveTrain();
-
-      if (success) {
-        setCurrentStep(4);
-      }
-
-      return;
-    }
-
-    if (currentStep === 2) {
-      const success = await saveRestaurant();
-
-      if (success) {
-        setCurrentStep(3);
-      }
-
-      return;
-    }
-
-    if (currentStep === 3) {
-      const success = await saveAdditional();
-
-      if (success) {
-        setCurrentStep(4);
-      }
-
-      return;
-    }
-
-    if (currentStep === 4) {
-      debugger;
-      const success = await goToSiteDocuments();
-      // console.log("goToSiteDocuments success", success);
-
-      if (success) {
-        setCurrentStep(5);
-      }
-      return;
-    }
-
-    if (currentStep === 5) {
-      const success = await goToDeclaration();
-
-      if (success) {
-        setCurrentStep(6);
-      }
-      return;
-    }
-
-    if (currentStep === 6) {
-      // console.log("Submitting application...", declarationFrom);
-      if (!declarationFrom.undertakingAccept) {
-        setDeclarationErrors({
-          undertakingAccept: "You must accept the undertaking to proceed.",
-        });
         return;
       }
-      const success = await submitApplication();
-      if (success) {
-        setSubmitSuccess(true);
+
+      // if (currentStep === 2) && (selectedLicenseCode === "52" || selectedLicenseCode === "43"){
+      //   const success = await saveRestaurant();
+
+      //   if (success) {
+      //     setCurrentStep(4);
+      //   }
+
+      //   return;
+      // }
+
+      // if (currentStep === 2) {
+      //   const success = await saveRestaurant();
+
+      //   if (success) {
+      //     setCurrentStep(3);
+      //   }
+
+      //   return;
+      // }
+
+      if (
+        currentStep === 2 &&
+        (selectedLicenseCode === "52" || selectedLicenseCode === "43")
+      ) {
+        const success = await saveTrain();
+
+        if (success) {
+          setCurrentStep(4);
+        }
+
+        return;
       }
-      return;
+
+      if (currentStep === 2) {
+        const success = await saveRestaurant();
+
+        if (success) {
+          setCurrentStep(3);
+        }
+
+        return;
+      }
+
+      if (currentStep === 3) {
+        const success = await saveAdditional();
+
+        if (success) {
+          setCurrentStep(4);
+        }
+
+        return;
+      }
+
+      if (currentStep === 4) {
+        debugger;
+        const success = await goToSiteDocuments();
+        // console.log("goToSiteDocuments success", success);
+
+        if (success) {
+          setCurrentStep(5);
+        }
+        return;
+      }
+
+      if (currentStep === 5) {
+        const success = await goToDeclaration();
+
+        if (success) {
+          setCurrentStep(6);
+        }
+        return;
+      }
+
+      if (currentStep === 6) {
+        // console.log("Submitting application...", declarationFrom);
+        if (!declarationFrom.undertakingAccept) {
+          setDeclarationErrors({
+            undertakingAccept: "You must accept the undertaking to proceed.",
+          });
+          return;
+        }
+        const success = await submitApplication();
+        if (success) {
+          setSubmitSuccess(true);
+        }
+        return;
+      }
+    } catch (error) {
+      alert("An unexpected error occurred. Please try again.");
+    }
+    finally {
+      setLooder(false);
     }
   };
 
@@ -2917,6 +2948,7 @@ export default function HcrLicensee({
           />
         )}
       </div>
+      {looder && <Loader />}
     </div>
   );
 }
