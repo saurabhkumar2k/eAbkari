@@ -7,6 +7,7 @@ import ForwardApplicationModal from "../../ForwardApplicationModal";
 import SendBackApplicationModal from "../../SendBackApplicationModel";
 import RejectApplicationModal from "../../RejectApplicationModel";
 import ScrutinyApplicationModal from "../../ScrutinyApplicationModal";
+import Looder from "../../Looder";
 
 const ActOnNewLicenseApplication = () => {
   const currentDate = new Date();
@@ -63,6 +64,7 @@ const ActOnNewLicenseApplication = () => {
   const [actionAppId, setActionAppId] = useState(null);
   const [isDocModalOpen, setIsDocModalOpen] = useState(false);
   const [docResponse, setDocResponse] = useState(null);
+  const [looder, setLooder] = useState(false);
 
   const fetchApplications = async () => {
     try {
@@ -122,29 +124,37 @@ const ActOnNewLicenseApplication = () => {
   // ACTION HANDLER
 
   const handleAction = async (action, application) => {
-    debugger;
-    console.log("Action:", action);
-    console.log("Application:", application);
-    let appId = application.applicationIdNo;
-    if (appId) {
-      setActionAppId(appId);
-    }
+    try {
+      setLooder(true);
+      debugger;
+      console.log("Action:", action);
+      console.log("Application:", application);
+      let appId = application.applicationIdNo;
+      if (appId) {
+        setActionAppId(appId);
+      }
 
-    // Add navigation/API logic here
-    if (action === "Life Cycle") {
-      let appFlowData = await getApplicationFlowUser(appId);
-      if (appFlowData) {
-        console.log("Application Flow Data:", appFlowData);
-        setFlowResponse(appFlowData);
-        setIsFlowModalOpen(true);
+      // Add navigation/API logic here
+      if (action === "Life Cycle") {
+        let appFlowData = await getApplicationFlowUser(appId);
+        if (appFlowData) {
+          console.log("Application Flow Data:", appFlowData);
+          setFlowResponse(appFlowData);
+          setIsFlowModalOpen(true);
+        }
+      } else if (action === "Attached Documents") {
+        let appDocsData = await getApplicationDocumentsUser(appId);
+        if (appDocsData) {
+          console.log("Application Documents Data:", appDocsData);
+          setIsDocModalOpen(true);
+          setDocResponse(appDocsData);
+        }
       }
-    } else if (action === "Attached Documents") {
-      let appDocsData = await getApplicationDocumentsUser(appId);
-      if (appDocsData) {
-        console.log("Application Documents Data:", appDocsData);
-        setIsDocModalOpen(true);
-        setDocResponse(appDocsData);
-      }
+    } catch (error) {
+
+    }
+    finally {
+      setLooder(false);
     }
   };
 
@@ -195,16 +205,16 @@ const ActOnNewLicenseApplication = () => {
 
   const handleSubmitScruiny = async () => {
     debugger;
+    if (looder) return;
     try {
+      setLooder(true);
+
       if (!scrutinyDocuments.length) {
         alert("No scrutiny documents found.");
         return;
       }
 
-      //VALIDATION 1: Every document must have Yes or No selected
-
-      //const invalidDocument = scrutinyDocuments.find((row) => !row.isValid);
-
+      // VALIDATION 1: Every document must have Yes or No selected
       const invalidDocument = scrutinyDocuments.find(
         (row) => row.isValid !== "Y" && row.isValid !== "N",
       );
@@ -212,27 +222,22 @@ const ActOnNewLicenseApplication = () => {
       if (invalidDocument) {
         console.log("Document without selection:", invalidDocument);
         console.log("All scrutiny documents:", scrutinyDocuments);
-
         alert("Please select Yes or No for all documents.");
         return;
       }
 
       // VALIDATION 2: Remarks mandatory only when Valid = No
-
       const remarksMissing = scrutinyDocuments.find(
         (row) => row.isValid === "N" && !row.remarks?.trim(),
       );
 
       if (remarksMissing) {
         alert("Please give remark.");
-
         remarksInputRefs.current[remarksMissing.docId]?.focus();
-
         return;
       }
 
       // VALIDATION 3: Application Complete checking
-
       const hasInvalidDocument = scrutinyDocuments.some(
         (row) => row.isValid === "N",
       );
@@ -250,20 +255,18 @@ const ActOnNewLicenseApplication = () => {
       }
 
       // ALL VALIDATIONS PASSED - CALL SAVE API
-
       const applicationIdNo =
         selectedApplication?.ApplicationIdNo ??
         selectedApplication?.applicationIdNo;
 
-      const flowData = await getApplicationFlowUser(applicationIdNo);
+      // const flowData = await getApplicationFlowUser(applicationIdNo);
 
-      if (!flowData) {
-        return;
-      }
+      // if (!flowData) {
+      //   return;
+      // }
 
       const userId = localStorage.getItem("userId");
-
-      const userTypeCode = flowData.userTypeCode;
+      const userTypeCode = localStorage.getItem("userCode");
 
       const payload = scrutinyDocuments.map((row) => ({
         applicationIdNo: applicationIdNo,
@@ -295,32 +298,36 @@ const ActOnNewLicenseApplication = () => {
       }
 
       alert("Application Scrutiny Successfully Done!");
-
       setShowScrutinyPopup(false);
     } catch (error) {
       console.error("Scrutiny Save Error:", error);
-
       alert(error.message || "Something went wrong.");
+    } finally {
+      setLooder(false);
     }
   };
+
 
   const handleScrutinyApplication = async (application) => {
     debugger;
 
-    console.log("Selected Application:", application);
-
-    setSelectedApplication(application);
-    setShowScrutinyPopup(true);
-    setScrutinyDocuments([]);
-    setScrutinyError("");
-    setScrutinyLoading(true);
-
-    // useEffect(() => {
-    //   getDocuments();
-    // }, []);
-
-    // const getDocuments = async () => {
     try {
+      setLoading(false);
+      setScrutinyLoading(false);
+      console.log("Selected Application:", application);
+
+      setSelectedApplication(application);
+      setShowScrutinyPopup(true);
+      setScrutinyDocuments([]);
+      setScrutinyError("");
+      setScrutinyLoading(true);
+
+      // useEffect(() => {
+      //   getDocuments();
+      // }, []);
+
+      // const getDocuments = async () => {
+
       const applicationIdNo =
         application.ApplicationIdNo ?? application.applicationIdNo;
       if (!applicationIdNo) {
@@ -339,43 +346,49 @@ const ActOnNewLicenseApplication = () => {
       const data = await response.json();
       console.log("Scrutiny API Response:", data);
       setScrutinyDocuments(data || []);
+      setScrutinyLoading(false);
+
     } catch (error) {
       console.error("Scrutiny API Error:", error);
       setScrutinyError(error.message);
     } finally {
-      setScrutinyLoading(false);
+      setLooder(false);
     }
   };
 
   const handleSendBackSubmit = async () => {
-    // 1. Validate remarks
-    if (!sendBackRemarks.trim()) {
-      alert("Please enter remarks.");
-      return;
-    }
-
-    // 2. Get Application ID
-    const applicationId =
-      selectedSendBackApplication?.ApplicationIdNo ??
-      selectedSendBackApplication?.applicationIdNo;
-
-    if (!applicationId) {
-      alert("Application ID not found.");
-      return;
-    }
-
-    // 3. Validate Send Back Type
-    if (sendBackType !== "0" && sendBackType !== "1") {
-      alert("Please select a valid Send Back Type.");
-      return;
-    }
-
-    // 4. Prevent multiple submissions
-    if (isSendingBack) return;
-
-    setIsSendingBack(true);
+    if (looder) return;
 
     try {
+      setLooder(true);
+
+      // 1. Validate remarks
+      if (!sendBackRemarks.trim()) {
+        alert("Please enter remarks.");
+        return;
+      }
+
+      // 2. Get Application ID
+      const applicationId =
+        selectedSendBackApplication?.ApplicationIdNo ??
+        selectedSendBackApplication?.applicationIdNo;
+
+      if (!applicationId) {
+        alert("Application ID not found.");
+        return;
+      }
+
+      // 3. Validate Send Back Type
+      if (sendBackType !== "0" && sendBackType !== "1") {
+        alert("Please select a valid Send Back Type.");
+        return;
+      }
+
+      // 4. Prevent multiple submissions
+      if (isSendingBack) return;
+
+      setIsSendingBack(true);
+
       // 5. Prepare payload
       const payload = {
         applicationIdNo: applicationId,
@@ -406,25 +419,26 @@ const ActOnNewLicenseApplication = () => {
       let data = {};
 
       if (responseText) {
-        try {
-          data = JSON.parse(responseText);
-        } catch {
-          console.error("Invalid API response:", responseText);
-          throw new Error(
-            "API returned an invalid response. Check backend logs.",
-          );
-        }
+        // try {
+        data = JSON.parse(responseText);
+        // } catch {
+        //   console.error("Invalid API response:", responseText);
+        //   throw new Error(
+        //     "API returned an invalid response. Check backend logs.",
+        //   );
+        // }
       }
 
       // 8. Handle HTTP errors
       if (!response.ok) {
         console.error("Backend error:", data);
+        alert(data.message || "Unable to send back application.");
 
-        throw new Error(
-          data.details ||
-          data.message ||
-          `Server error. HTTP Status: ${response.status}`,
-        );
+        // throw new Error(
+        //   data.details ||
+        //   data.message ||
+        //   `Server error. HTTP Status: ${response.status}`,
+        // );
       }
 
       // 9. Handle successful response
@@ -439,18 +453,24 @@ const ActOnNewLicenseApplication = () => {
       } else {
         alert(data.message || "Unable to send back application.");
       }
+
+      setIsSendingBack(false);
     } catch (error) {
       console.error("Send Back Error:", error);
 
       alert(error.message || "Something went wrong.");
     } finally {
       // 10. Reset button loading state
-      setIsSendingBack(false);
+      setLooder(false);
     }
   };
 
   const handleRejectSubmit = async () => {
+    if (looder) return;
+
     try {
+      setLooder(true);
+
       // STEP 1: Validate Remarks
       if (!rejectRemarks.trim()) {
         alert("Please enter remarks.");
@@ -488,11 +508,16 @@ const ActOnNewLicenseApplication = () => {
       console.error("Reject Application Error:", error);
       alert(error.message || "Unable to reject application.");
     }
+    finally {
+      setLooder(false);
+    }
   };
 
   const handleForwardAction = async () => {
+    if (looder) return;
     try {
       debugger;
+      setLooder(true);
       if (!remarks.trim()) {
         alert("Please enter remarks.");
         return;
@@ -553,7 +578,7 @@ const ActOnNewLicenseApplication = () => {
       const ReciveruserID = String(Data.data.userID)
       const ReciveruserTypeCode = String(Data.data.userTypeCode)
       const slNo = parseInt(Data.data.slNo)
-      const ReceiverForwardingLevel = slNo 
+      const ReceiverForwardingLevel = slNo
 
       // STEP 2: Prepare all PlaAccessPermissionHistory columns
       const currentDate = new Date().toISOString();
@@ -622,6 +647,9 @@ const ActOnNewLicenseApplication = () => {
     } catch (error) {
       console.error("Forward Application Error:", error);
       alert(error.message || "Unable to forward application.");
+    }
+    finally {
+      setLooder(false);
     }
   };
 
@@ -1586,6 +1614,8 @@ const ActOnNewLicenseApplication = () => {
           applicationIdNo={actionAppId}
         />
       )}
+
+      {looder && <Looder />}
     </div>
   );
 };

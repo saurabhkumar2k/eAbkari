@@ -39,6 +39,7 @@
 @import "./LandingPage/about.css";
 @import "./LandingPage/staff.css";
 @import "./LandingPage/facts.css";
+@import "./Looder.css";
 
 :root {
   --brand-blue: #012a52;
